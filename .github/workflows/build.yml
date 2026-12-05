@@ -1,0 +1,59 @@
+name: Build and test Parity
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install desktop build packages
+        run: sudo apt-get update && sudo apt-get install -y libegl-dev libgl-dev libwayland-dev libxkbcommon-dev libx11-dev pkg-config
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked --all-targets
+      - name: Build release
+        run: cargo build --locked --release --bin parity
+
+  windows:
+    runs-on: windows-2022
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Windows x86-64 Rust target
+        run: rustup target add x86_64-pc-windows-msvc
+      - name: Lint
+        run: cargo clippy --locked --all-targets --target x86_64-pc-windows-msvc -- -D warnings
+      - name: Test
+        run: cargo test --locked --all-targets --target x86_64-pc-windows-msvc
+      - name: Build portable executable
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc --bin parity
+      - name: Package executable and notices
+        shell: pwsh
+        run: |
+          $root = 'dist/Parity-Windows-x86_64'
+          New-Item -ItemType Directory -Force $root
+          Copy-Item 'target/x86_64-pc-windows-msvc/release/parity.exe' "$root/parity.exe"
+          Copy-Item LICENSE, README.md, TECHNICAL_PAPER.md, THIRD_PARTY_NOTICES.md $root
+          python scripts/package_notices.py x86_64-pc-windows-msvc $root
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = (Get-FileHash "$root/parity.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  parity.exe" | Set-Content -Encoding ascii "$root/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Parity-Windows-x86_64
+          path: dist/Parity-Windows-x86_64/
+          if-no-files-found: error
