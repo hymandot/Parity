@@ -4,6 +4,8 @@ Parity is an offline desktop application for checking important files and recove
 
 The default layout uses 256 KiB blocks, 16 data blocks, and two parity blocks per stripe. Each stripe can tolerate up to two erased blocks across its data and parity, independently of every other stripe. Choose one to eight parity blocks to trade storage and processing time for greater capacity.
 
+Maintained by [HymanCodes](https://github.com/hymandot).
+
 ## Use Parity
 
 ### Protect
