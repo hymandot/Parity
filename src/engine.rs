@@ -616,26 +616,24 @@ fn scan(
         parity.push(file);
     }
     let mut replacement = None;
-    let mut issue_report = None;
-    let mut csv_path = None;
-    match operation {
+    let (mut issue_report, report_path) = match operation {
         Operation::Recover(path) => {
             check_destination(path, input_path, manifest_path, parity_lanes)?;
             replacement = Some(PendingFile::create(path)?);
+            (None, manifest_path)
         }
         Operation::Verify(Some(path)) => {
             check_destination(path, input_path, manifest_path, parity_lanes)?;
-            issue_report = Some(PendingFile::create(path)?);
-            csv_path = Some(path);
+            (Some(PendingFile::create(path)?), path)
         }
-        Operation::Verify(None) => {}
-    }
+        Operation::Verify(None) => (None, manifest_path),
+    };
     let mut csv = issue_report
         .as_mut()
         .map(|pending| BufWriter::new(pending.file.as_file_mut()));
     if let Some(file) = &mut csv {
         writeln!(file, "stripe,kind,lane,byte_offset,state")
-            .map_err(|source| Error::io("Writing block report", csv_path.unwrap(), source))?;
+            .map_err(|source| Error::io("Writing block report", report_path, source))?;
     }
     let mut digest = blake3::Hasher::new();
     let mut stripe = Stripe::new(data_lanes, parity_lanes, config.block_size as usize);
@@ -664,13 +662,7 @@ fn scan(
         }
         stripe
             .record(index, unrecoverable, recovered, &mut report, &mut csv)
-            .map_err(|source| {
-                Error::io(
-                    "Writing block report",
-                    csv_path.unwrap_or(manifest_path),
-                    source,
-                )
-            })?;
+            .map_err(|source| Error::io("Writing block report", report_path, source))?;
         data_available &= !erased_data || recovered;
         for ((shard, _), length) in stripe.shards.iter().zip(&stripe.lengths) {
             bytes_done += *length as u64;
@@ -702,7 +694,7 @@ fn scan(
     report.hash_matches = data_available.then(|| digest.finalize() == report.original_hash);
     if let Some(csv) = &mut csv {
         csv.flush()
-            .map_err(|source| Error::io("Finishing block report", csv_path.unwrap(), source))?;
+            .map_err(|source| Error::io("Finishing block report", report_path, source))?;
     }
     drop(csv);
     if let Some(pending) = issue_report {
