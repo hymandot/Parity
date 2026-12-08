@@ -1,10 +1,14 @@
 # Parity
 
-Parity is an offline desktop application for checking important files and recovering from limited block corruption. It generates a separate recovery bundle for each file and can save a verified replacement at a new path. Encoding, verification, and reconstruction run on the CPU.
+[![Build and test Parity](https://github.com/hymandot/Parity/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/hymandot/Parity/actions/workflows/build.yml)
 
-The default layout uses 256 KiB blocks, 16 data blocks, and two parity blocks per stripe. Each stripe can tolerate up to two erased blocks across its data and parity, independently of every other stripe. Choose one to eight parity blocks to trade storage and processing time for greater capacity.
+Parity makes a recovery bundle alongside a file so you can detect damage and reconstruct a verified copy. It uses BLAKE3 to locate corrupted blocks and Reed–Solomon parity to rebuild them. The desktop app and Rust recovery library work offline.
 
-## Use Parity
+The default bundle uses 256 KiB blocks with 16 data blocks and two parity blocks per stripe. A stripe can recover up to two erasures across its data and parity. Increase the parity count when generating a bundle if you can spare more disk space and processing time.
+
+**Try it on Windows.** Download `Parity-Windows-x86_64` from a successful [build run](https://github.com/hymandot/Parity/actions/workflows/build.yml), extract the ZIP, and open `parity.exe`.
+
+## Protect a file and recover a copy
 
 ### Protect
 
@@ -28,7 +32,7 @@ A stripe marked **Unrecoverable** has too few valid blocks for the original data
 
 ## Architecture
 
-The Rust recovery library uses BLAKE3 to identify corrupted blocks and Reed–Solomon parity to reconstruct erasures within a stripe. [`src/format.rs`](src/format.rs) defines the manifest, [`src/engine.rs`](src/engine.rs) performs streaming encode and recovery, and [`src/desktop/`](src/desktop) implements the egui workflow. Set the parity count when generating a bundle. Verification reads the layout from that bundle’s manifest.
+[`src/format.rs`](src/format.rs) defines the manifest, [`src/engine.rs`](src/engine.rs) performs streaming encode and recovery, and [`src/desktop/`](src/desktop) implements the egui workflow. Set the parity count when generating a bundle. Verification reads the layout from that bundle’s manifest.
 
 ## Build
 
@@ -46,7 +50,7 @@ cargo build --locked --release --target x86_64-pc-windows-msvc --bin parity
 .\target\x86_64-pc-windows-msvc\release\parity.exe
 ```
 
-The Windows GitHub Actions job builds and tests on a native Windows runner. A successful run publishes `Parity-Windows-x86_64` in the run's Artifacts section. Extract the ZIP and run `parity.exe`. The package contains the license, dependency notices, and a SHA-256 checksum for the executable.
+The native Windows workflow packages the executable with the license, dependency notices, and a SHA-256 checksum.
 
 ### Linux x86-64
 
@@ -78,7 +82,7 @@ python3 scripts/corruption_fixture.py create sample.bin
 python3 scripts/corruption_fixture.py damage sample.bin damaged.bin 0 5 16
 ```
 
-## Limits and operational safety
+## What affects recovery
 
 - Parity corrects erasures at their original block offsets. Arbitrary byte insertions or deletions can shift later blocks, and complete file loss generally erases more blocks than the parity can reconstruct. A short final stripe can sometimes survive complete loss because its virtual padding blocks are known.
 - Damaged or missing parity reduces the budget in its stripe. Recovery never promises more than the available valid blocks can support. Small files and short final stripes can have substantially higher percentage overhead because parity blocks are stored at full size.
@@ -86,4 +90,4 @@ python3 scripts/corruption_fixture.py damage sample.bin damaged.bin 0 5 16
 - Keep selected inputs stable while a job runs. The engine detects many size and content changes, but it does not take a filesystem snapshot. A force-quit or power loss can leave a temporary file or a bundle directory without a manifest. A partial bundle cannot serve as a valid recovery bundle.
 - Recovery preserves exact file bytes and size. File permissions, alternate data streams, timestamps, and other filesystem metadata are outside the format. Use independent backups for whole-file, whole-drive, and recovery-metadata loss.
 
-Parity source is under the [MIT License](LICENSE). See the [dependency notices](THIRD_PARTY_NOTICES.md) for third-party components.
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
