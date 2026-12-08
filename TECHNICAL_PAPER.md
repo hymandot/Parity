@@ -61,7 +61,7 @@ The release benchmark uses fixed-seed xorshift fixtures of stripe-aligned sizes.
 
 ## Cloud results
 
-Linux x86-64 benchmarks ran on Codex Cloud using Rust 1.96.1, an Intel Xeon Platinum 8573C host, a two-CPU cgroup quota, and the workspace overlay filesystem. Each row reports medians over three independent process runs at the default block geometry and the highest engine RSS observed at that size.
+Linux x86-64 benchmarks ran on a hosted Linux system using Rust 1.96.1, an Intel Xeon Platinum 8573C host, a two-CPU cgroup quota, and the workspace overlay filesystem. Each row reports medians over three independent process runs at the default block geometry and the highest engine RSS observed at that size.
 
 | Input | Protect (MiB/s) | Verify healthy (MiB/s) | Verify damaged (MiB/s) | Recover (MiB/s) | Peak RSS (MiB) | Bundle bytes | Overhead |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -26,6 +26,10 @@ The default layout uses 256 KiB blocks, 16 data blocks, and two parity blocks pe
 
 A stripe marked **Unrecoverable** has too few valid blocks for the original data or produced bytes that failed its block checks. Parity lists affected stripes and withholds the replacement if it cannot verify the entire file. Cancellation is cooperative. It normally takes effect at the next block or stripe boundary, after any synchronous read, write, or coding operation in progress.
 
+## Architecture
+
+The Rust recovery library uses BLAKE3 to identify corrupted blocks and Reed–Solomon parity to reconstruct erasures within a stripe. [`src/format.rs`](src/format.rs) defines the manifest, [`src/engine.rs`](src/engine.rs) performs streaming encode and recovery, and [`src/desktop/`](src/desktop) implements the egui workflow. Set the parity count when generating a bundle. Verification reads the layout from that bundle’s manifest.
+
 ## Build
 
 The project pins Rust 1.96.1 with rustfmt and Clippy in `rust-toolchain.toml` and resolves dependencies from the committed `Cargo.lock`.
